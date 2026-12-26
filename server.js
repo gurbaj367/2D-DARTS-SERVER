@@ -25,7 +25,8 @@ const io = new Server(server, {
     methods: ['GET', 'POST']
   },
   pingInterval: 20000,
-  pingTimeout: 20000
+  pingTimeout: 20000,
+  allowEIO3: true
 });
 
 const rooms = new Map();       // code -> { code, scoreMode, doubleOut, hostId, players, rematchVotes, updatedAt }
@@ -41,6 +42,14 @@ function healthPayload() {
     uptimeSec: Math.floor(process.uptime())
   };
 }
+
+app.use((_req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN === '*' ? '*' : ALLOWED_ORIGIN);
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (_req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 
 app.get('/', (_req, res) => res.json(healthPayload()));
 app.get('/health', (_req, res) => res.json(healthPayload()));
@@ -144,6 +153,9 @@ io.on('connection', (socket) => {
     if (!room) {
       return socket.emit('room_error', { message: `Room ${key} not found.` });
     }
+    if (room.players.some(p => p.id === socket.id)) {
+      return socket.emit('room_error', { message: 'Already in this room.' });
+    }
     if (room.players.length >= 2) {
       return socket.emit('room_error', { message: `Room ${key} is full.` });
     }
@@ -208,6 +220,7 @@ io.on('connection', (socket) => {
       });
     } else {
       quickQueue.push(me);
+      socket.emit('quick_match_queued');
     }
   });
 
