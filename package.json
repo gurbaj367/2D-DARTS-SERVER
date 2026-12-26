@@ -1,0 +1,16 @@
+{
+  "name": "2d-darts-server",
+  "version": "1.0.0",
+  "description": "Production Socket.io multiplayer server for 2D DARTS (301 / Double-Out)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.7.5"
+  }
+}
