@@ -26,7 +26,9 @@ const io = new Server(server, {
   },
   pingInterval: 20000,
   pingTimeout: 20000,
-  allowEIO3: true
+  allowEIO3: true,
+  perMessageDeflate: false,
+  httpCompression: false
 });
 
 const rooms = new Map();       // code -> { code, scoreMode, doubleOut, hostId, players, rematchVotes, updatedAt }
@@ -224,6 +226,16 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('aim_sync', (payload = {}) => {
+    const code = socketRoom.get(socket.id);
+    const nx = clampCoord(payload.nx);
+    const ny = clampCoord(payload.ny);
+    if (code && nx !== null && ny !== null) {
+      const p = payload.p === 'aimY' ? 'aimY' : 'aimX';
+      socket.volatile.to(code).emit('opponent_aim', { p, nx, ny });
+    }
+  });
+
   socket.on('lock_x', (payload = {}) => {
     const code = socketRoom.get(socket.id);
     const nx = clampCoord(payload.nx);
@@ -241,7 +253,9 @@ io.on('connection', (socket) => {
     if (code && nx !== null && ny !== null) {
       const room = rooms.get(code);
       if (room) room.updatedAt = Date.now();
-      socket.to(code).emit('opponent_throw', { nx, ny });
+      const out = { nx, ny };
+      if (typeof payload.t === 'number' && Number.isFinite(payload.t)) out.t = payload.t;
+      socket.to(code).emit('opponent_throw', out);
     }
   });
 
